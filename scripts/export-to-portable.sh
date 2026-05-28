@@ -65,6 +65,11 @@ RSYNC_EXCLUDES=(
   "credentials.json"
   "*-api-key*"
 
+  # ─── .env.example est maintenu manuellement dans le portable ─────────
+  # (pas dans le sandbox vu que Charles n'en a pas besoin localement)
+  # → on l'exclut du rsync pour que --delete ne le supprime pas
+  ".env.example"
+
   # macOS
   ".DS_Store"
 
