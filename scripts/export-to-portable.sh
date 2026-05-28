@@ -33,8 +33,15 @@ SKILLS_TO_PORT=(
   "nano-banana-edit"
 )
 
-# Pas d'anonymisation pour ce repo (le skill ne contient pas de noms client)
-CLIENT_ANONYMIZATIONS=()
+# Anonymisation des marques clientes utilisées comme cas d'étude.
+# Pseudonymes synchronisés avec BIG-portable et SPG-portable.
+CLIENT_ANONYMIZATIONS=(
+  "Les Alchimistes:Atelier Vermeil"
+  "Alchimistes:Vermeil"
+  "Jacques:Camille"
+  "ChargePilot:VoltaPilot"
+  "Chargepilot:Voltapilot"
+)
 
 # Pas de fichiers racine à porter (le skill se suffit à lui-même + on a notre
 # propre LICENSE, README, CONTRIBUTING, CLAUDE.md à la racine du portable)
@@ -199,6 +206,65 @@ for skill in "${SKILLS_TO_PORT[@]}"; do
   rsync "${RSYNC_OPTS[@]}" "$SRC" "$DST" | sed 's/^/      /'
 done
 echo
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ANONYMISATION DES MARQUES CLIENTES
+# ─────────────────────────────────────────────────────────────────────────────
+# Convention synchronisée avec BIG-portable / SPG-portable : tout fichier
+# porté qui mentionne un nom de marque cliente DOIT être anonymisé. Voir
+# CLIENT_ANONYMIZATIONS en tête de script.
+
+if [ "$APPLY" -eq 1 ] && [ ${#CLIENT_ANONYMIZATIONS[@]} -gt 0 ]; then
+  echo -e "${BOLD}── Anonymisation des marques clientes ──${NC}"
+
+  TARGET_FILES=$(find "$PORTABLE" \
+    -type f \
+    \( -name "*.md" -o -name "*.html" -o -name "*.py" -o -name "*.mjs" \
+       -o -name "*.js" -o -name "*.css" -o -name "*.sh" -o -name "*.json" \
+       -o -name "*.txt" -o -name "*.yml" -o -name "*.yaml" \) \
+    -not -path "$PORTABLE/.git/*" \
+    -not -path "$PORTABLE/scripts/export-to-portable.sh" \
+    2>/dev/null)
+
+  TOTAL_REPLACEMENTS=0
+
+  for mapping in "${CLIENT_ANONYMIZATIONS[@]}"; do
+    REAL="${mapping%%:*}"
+    FAKE="${mapping##*:}"
+
+    REAL_LOWER=$(echo "$REAL" | tr '[:upper:]' '[:lower:]')
+    REAL_UPPER=$(echo "$REAL" | tr '[:lower:]' '[:upper:]')
+    FAKE_LOWER=$(echo "$FAKE" | tr '[:upper:]' '[:lower:]')
+    FAKE_UPPER=$(echo "$FAKE" | tr '[:lower:]' '[:upper:]')
+
+    echo -e "  ${BLUE}→${NC} $REAL → $FAKE (+ variantes lower/UPPER)"
+
+    COUNT=0
+    while IFS= read -r file; do
+      [ -z "$file" ] && continue
+      MATCHES=$(perl -pi -e "
+        BEGIN { \$c=0; }
+        \$c += s/\Q$REAL\E/$FAKE/g;
+        \$c += s/\Q$REAL_LOWER\E/$FAKE_LOWER/g;
+        \$c += s/\Q$REAL_UPPER\E/$FAKE_UPPER/g;
+        END { print STDERR \$c if \$c > 0; }
+      " "$file" 2>&1 1>/dev/null || true)
+      if [ -n "$MATCHES" ]; then
+        COUNT=$((COUNT + MATCHES))
+      fi
+    done <<< "$TARGET_FILES"
+
+    if [ "$COUNT" -gt 0 ]; then
+      echo -e "      ${GREEN}✓${NC} $COUNT remplacements"
+      TOTAL_REPLACEMENTS=$((TOTAL_REPLACEMENTS + COUNT))
+    else
+      echo -e "      (aucune occurrence)"
+    fi
+  done
+
+  echo -e "  ${BOLD}Total : $TOTAL_REPLACEMENTS remplacements${NC}"
+  echo
+fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CHECKS POST-SYNC (uniquement en mode apply)

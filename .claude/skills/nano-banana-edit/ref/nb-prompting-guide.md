@@ -1,6 +1,6 @@
 # Nano Banana Pro — Guide de prompting
 
-Recueil empirique des techniques de prompting NB Pro (`gemini-3-pro-image-preview`), accumulé sur le projet Jacques c3 (mai 2026) et étendu à mesure des usages futurs.
+Recueil empirique des techniques de prompting NB Pro (`gemini-3-pro-image-preview`), accumulé sur le projet Camille c3 (mai 2026) et étendu à mesure des usages futurs.
 
 À consulter **avant chaque génération qui sort des cas standards** (recalibrage simple, transfert de style). Permet d'éviter de réapprendre les pièges déjà documentés.
 
@@ -33,7 +33,7 @@ Référer à une **zone spécifique de l'image source** est plus efficace que de
 Si la retouche demande plusieurs choses (palette ET brushwork ET composition), **décomposer en N appels chaînés**, jamais combiner.
 
 ### Pourquoi
-NB Pro hiérarchise mal les consignes multiples. Il optimise pour la dominante et néglige les autres. Démontré sur Jacques c3 : passe multi-objectif "hue shift + préservation brushwork" → bonne palette mais brushwork lissé. Passe mono-objectif suivante "restaure brushwork uniquement" → corrigé.
+NB Pro hiérarchise mal les consignes multiples. Il optimise pour la dominante et néglige les autres. Démontré sur Camille c3 : passe multi-objectif "hue shift + préservation brushwork" → bonne palette mais brushwork lissé. Passe mono-objectif suivante "restaure brushwork uniquement" → corrigé.
 
 ### Format prompt mono-objectif
 ```
@@ -64,7 +64,7 @@ Si itération à vide :
 3. **Préciser la zone et l'action**: « repaint the entire sky zone (above the distant hill ridges) to a uniform #EDE6D6 » > « unify the sky »
 4. **Augmenter le thinking budget** : 8192 → 12288 sur les retouches difficiles
 
-### Exemple validé (Jacques c3 palette B sky)
+### Exemple validé (Camille c3 palette B sky)
 - Échec : "unify the sky color"
 - Réussite : "REPAINT the entire sky zone in ONE uniform tone matching #EDE6D6. ELIMINATE all near-white cool zones. The ONLY variation allowed should be in the brushwork texture, NOT in the hue."
 
@@ -226,7 +226,7 @@ Pour les marques qui ont besoin de structure narrative à plusieurs sections, **
 
 À partir du hero comme anchor, dériver des visuels secondaires en jouant sur 1-2 axes par variation :
 
-| Axe | Variations | Exemple Jacques |
+| Axe | Variations | Exemple Camille |
 |---|---|---|
 | **Échelle** | Panoramique → Wide → Mid → Close-up → Macro | Vallée aérienne → Phare entier → Lanterne → Lentille |
 | **Angle / POV** | Aerial · Eye-level · Low · Overhead · First-person | Vue aérienne (hero) → vue depuis le sommet du phare |
@@ -313,7 +313,7 @@ Permet à la session style-tile d'alterner librement entre niveaux pour rythmer 
 
 ## Annexe — Leçons par projet
 
-### Jacques c3 (mai 2026)
+### Camille c3 (mai 2026)
 - **3 versions hero** générées depuis la même V3 (forest green V8, palette A bleu marine V14, palette B cream skybrush)
 - **Librairie de 6 visuels secondaires** dérivés via mono-objectif (close-up phare, rivière macro, ciel nocturne macro, brouillard macro, halo abstrait macro, vue first-person depuis le phare)
 - **4 versions d'intensité atmosphère palette B** : uniforme (N1) / parchemin-bordeaux (N2) / doux (N3) / dramatique (N4) — démontre l'efficacité du framework hiérarchique
@@ -325,4 +325,4 @@ Permet à la session style-tile d'alterner librement entre niveaux pour rythmer 
 ---
 
 ## Dernière mise à jour
-2026-05-12 (Jacques c3 — sanctuarisation framework librairie atmosphère + 4 niveaux d'intensité)
+2026-05-12 (Camille c3 — sanctuarisation framework librairie atmosphère + 4 niveaux d'intensité)

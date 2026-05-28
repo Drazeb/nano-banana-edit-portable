@@ -29,7 +29,7 @@ Skill outil — pont direct vers l'API **Gemini 2.5 Flash Image** (alias Nano Ba
 | Mid-ground | … | … | identique / modifié de telle façon |
 | etc. | | | |
 
-**Pourquoi cette règle** : démontré empiriquement (projet Jacques c3, mai 2026, itération palette B brouillard-phare-focus → v2). L'orchestrateur a affirmé des changements (« hills mieux définies », « brushwork plus marqué ») qui n'existaient pas dans le résultat. Cause : analyse en référence au prompt, pas au résultat. Détecté par l'utilisateur qui voyait l'image en grand et savait que rien n'avait changé.
+**Pourquoi cette règle** : démontré empiriquement (projet Camille c3, mai 2026, itération palette B brouillard-phare-focus → v2). L'orchestrateur a affirmé des changements (« hills mieux définies », « brushwork plus marqué ») qui n'existaient pas dans le résultat. Cause : analyse en référence au prompt, pas au résultat. Détecté par l'utilisateur qui voyait l'image en grand et savait que rien n'avait changé.
 
 **Conséquence pratique** : si NB Pro n'a apporté aucun changement réel (« itération à vide »), il faut le dire honnêtement et discuter d'une autre approche, pas inventer un succès.
 
@@ -43,7 +43,7 @@ Exemple correct : retoucher la palette ET restaurer le brushwork = 2 appels cha�
 
 Exemple à éviter : combiner les 2 consignes en un seul prompt — le modèle hiérarchise mal, optimise pour la consigne dominante et néglige les autres.
 
-**Pourquoi cette règle** : démontré empiriquement (projet Jacques c3, mai 2026). La passe multi-objectif "hue shift + préservation brushwork" a produit la palette voulue mais lissé le brushwork. La passe mono-objectif suivante (restauration brushwork uniquement, sur la sortie de la passe 1) a parfaitement corrigé sans dégrader le reste.
+**Pourquoi cette règle** : démontré empiriquement (projet Camille c3, mai 2026). La passe multi-objectif "hue shift + préservation brushwork" a produit la palette voulue mais lissé le brushwork. La passe mono-objectif suivante (restauration brushwork uniquement, sur la sortie de la passe 1) a parfaitement corrigé sans dégrader le reste.
 
 **Structure d'un prompt mono-objectif** :
 ```
@@ -168,7 +168,7 @@ Le skill **ne génère pas** d'image à partir de zéro. C'est un éditeur — i
 python3 "{workspace}/.claude/skills/nano-banana-edit/lib/nb-edit.py" \
   --image /chemin/source.jpg \
   --prompt "Make the background dark navy. Keep everything else strictly identical." \
-  --session /chemin/projet/nb-sessions/jacques-c3 \
+  --session /chemin/projet/nb-sessions/camille-c3 \
   --model nb-pro \
   --temperature 0.3 \
   --thinking-budget 4096 \
