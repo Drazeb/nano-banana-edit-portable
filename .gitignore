@@ -1,0 +1,56 @@
+# ⚠ CRITIQUE : ne JAMAIS commiter de clé API
+.env
+.env.local
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+*-api-key*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Sessions outputs / nb-sessions (générées à l'usage, jamais versionnées)
+nb-sessions/
+outputs/
+
+# Backups internes du sandbox (parasites)
+*.bak
+*.bak-pre-*
+*.backup
+
+# Fichiers temporaires
+.tmp-*
+*.tmp
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+package-lock.json
+yarn.lock
+.npm/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Système
+Thumbs.db
+ehthumbs.db

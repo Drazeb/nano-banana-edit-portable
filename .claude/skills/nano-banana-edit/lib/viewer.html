@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Nano Banana — Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0E0E10; color: #E5E5E5; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; overflow: hidden; }
+
+  .sidebar { width: 260px; background: #161618; border-right: 1px solid #25252A; overflow-y: auto; padding: 1rem; flex-shrink: 0; }
+  .sidebar h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #8A8A95; margin-bottom: 0.8rem; }
+  .item { padding: 0.6rem 0.7rem; margin-bottom: 0.4rem; background: #1F1F23; border-radius: 4px; cursor: pointer; border: 1px solid transparent; transition: border-color 0.1s; }
+  .item:hover { border-color: #3A3A42; }
+  .item.active { border-color: #F4A340; background: #251E16; }
+  .item.source { background: #1A2620; border-left: 3px solid #5FAA7A; }
+  .item.source.active { border-color: #F4A340; }
+  .item .ts { font-size: 11px; color: #8A8A95; }
+  .item .badge { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 2px; background: #2F5A42; color: #B8E5C5; margin-right: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .item .prompt { font-size: 12px; margin-top: 0.3rem; color: #C8C8D0; line-height: 1.35; max-height: 3.5em; overflow: hidden; }
+
+  .stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0E0E10; }
+  .stage img { max-width: 100%; max-height: 100%; transition: transform 0.05s; cursor: grab; transform-origin: 0 0; }
+  .stage img.zoomed { image-rendering: -webkit-optimize-contrast; }
+  .stage img.dragging { cursor: grabbing; transition: none; }
+  .zoom-hint { position: absolute; bottom: 0.5rem; left: 50%; transform: translateX(-50%); font-size: 11px; color: #5A5A65; pointer-events: none; }
+
+  .controls { width: 300px; background: #161618; border-left: 1px solid #25252A; overflow-y: auto; padding: 1rem; flex-shrink: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .controls h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #8A8A95; }
+  .controls .section { display: flex; flex-direction: column; gap: 0.5rem; }
+  .controls .filename { font-size: 12px; font-family: ui-monospace, monospace; color: #C8C8D0; word-break: break-all; }
+  .controls .timestamp { font-size: 11px; color: #6A6A75; }
+  .controls .prompt-text { font-size: 13px; color: #D5D5DD; line-height: 1.5; max-height: 40vh; overflow-y: auto; background: #1F1F23; padding: 0.7rem; border-radius: 4px; }
+  .controls .source { font-size: 11px; color: #6A6A75; font-family: ui-monospace, monospace; word-break: break-all; }
+
+  .zoom-row { display: flex; align-items: center; gap: 0.3rem; }
+  .zoom-row button { background: #25252A; color: #E5E5E5; border: 1px solid #3A3A42; padding: 0.4rem 0.7rem; border-radius: 3px; cursor: pointer; font-size: 14px; min-width: 36px; font-weight: 600; }
+  .zoom-row button:hover { background: #3A3A42; }
+  .zoom-row .zoom-label { flex: 1; text-align: center; font-family: ui-monospace, monospace; font-size: 13px; color: #C8C8D0; }
+
+  .action-btn { background: #25252A; color: #E5E5E5; border: 1px solid #3A3A42; padding: 0.45rem 0.8rem; border-radius: 3px; cursor: pointer; font-size: 12px; width: 100%; }
+  .action-btn:hover { background: #3A3A42; }
+
+  .empty { color: #6A6A75; font-size: 14px; text-align: center; padding: 2rem; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <h2>Historique session</h2>
+  <div id="historyList"><div class="empty">En attente de la première génération…</div></div>
+</aside>
+
+<main class="stage" id="stage">
+  <div class="empty" id="emptyState">Aucune image générée pour l'instant.<br>Dès qu'une image arrive, elle s'affichera ici.</div>
+  <img id="mainImage" style="display:none">
+  <div class="zoom-hint">molette = zoom · drag = pan · double-clic = fit · raccourcis : + − 0</div>
+</main>
+
+<aside class="controls" id="controlsPanel" style="display:none">
+  <div class="section">
+    <h2>Contrôles</h2>
+    <div class="zoom-row">
+      <button id="btnZoomOut" title="Dézoomer (−)">−</button>
+      <span class="zoom-label" id="zoomLabel">100%</span>
+      <button id="btnZoomIn" title="Zoomer (+)">+</button>
+    </div>
+    <button class="action-btn" id="btnFit">Fit (0)</button>
+    <button class="action-btn" id="btnReset">100% (taille réelle)</button>
+    <button class="action-btn" id="btnOpen">Ouvrir le fichier</button>
+  </div>
+
+  <div class="section">
+    <h2>Fichier</h2>
+    <div class="filename" id="filename"></div>
+    <div class="timestamp" id="timestamp"></div>
+  </div>
+
+  <div class="section">
+    <h2>Prompt</h2>
+    <div class="prompt-text" id="promptText"></div>
+  </div>
+
+  <div class="section">
+    <h2>Source</h2>
+    <div class="source" id="sourceText"></div>
+  </div>
+</aside>
+
+<script>
+  const POLL_INTERVAL_MS = 1500;
+
+  let currentItems = [];
+  let activeIndex = -1;
+  let zoom = 1, panX = 0, panY = 0, isDragging = false, dragStart = null;
+
+  const img = document.getElementById('mainImage');
+  const emptyState = document.getElementById('emptyState');
+  const controlsPanel = document.getElementById('controlsPanel');
+  const filename = document.getElementById('filename');
+  const timestamp = document.getElementById('timestamp');
+  const promptText = document.getElementById('promptText');
+  const sourceText = document.getElementById('sourceText');
+  const historyList = document.getElementById('historyList');
+  const zoomLabel = document.getElementById('zoomLabel');
+
+  function applyTransform() {
+    img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+    img.classList.toggle('zoomed', zoom > 1.01);
+  }
+  function fitImage() { zoom = 1; panX = 0; panY = 0; applyTransform(); }
+
+  function zoomAt(cx, cy, factor) {
+    const newZoom = Math.max(0.1, Math.min(20, zoom * factor));
+    panX = cx - (cx - panX) * (newZoom / zoom);
+    panY = cy - (cy - panY) * (newZoom / zoom);
+    zoom = newZoom;
+    applyTransform();
+  }
+
+  img.addEventListener('wheel', e => {
+    e.preventDefault();
+    const stageRect = img.parentElement.getBoundingClientRect();
+    const stageCx = e.clientX - stageRect.left;
+    const stageCy = e.clientY - stageRect.top;
+    const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+    zoomAt(stageCx, stageCy, factor);
+  }, { passive: false });
+  img.addEventListener('mousedown', e => { isDragging = true; img.classList.add('dragging'); dragStart = { x: e.clientX - panX, y: e.clientY - panY }; });
+  window.addEventListener('mouseup', () => { isDragging = false; img.classList.remove('dragging'); });
+  window.addEventListener('mousemove', e => { if (!isDragging) return; panX = e.clientX - dragStart.x; panY = e.clientY - dragStart.y; applyTransform(); });
+  img.addEventListener('dblclick', fitImage);
+  document.getElementById('btnFit').addEventListener('click', fitImage);
+  document.getElementById('btnReset').addEventListener('click', () => { zoom = 1; applyTransform(); });
+  document.getElementById('btnZoomIn').addEventListener('click', () => {
+    const r = img.parentElement.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 1.25);
+  });
+  document.getElementById('btnZoomOut').addEventListener('click', () => {
+    const r = img.parentElement.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 1 / 1.25);
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === '+' || e.key === '=') document.getElementById('btnZoomIn').click();
+    else if (e.key === '-') document.getElementById('btnZoomOut').click();
+    else if (e.key === '0') fitImage();
+  });
+
+  async function pollManifest() {
+    try {
+      const res = await fetch(`manifest.json?t=${Date.now()}`);
+      if (!res.ok) return;
+      const items = await res.json();
+      if (JSON.stringify(items) === JSON.stringify(currentItems)) return;
+      currentItems = items;
+      renderHistory();
+      const wasAtLatest = activeIndex === -1 || activeIndex === currentItems.length - 2;
+      if (wasAtLatest && currentItems.length > 0) selectItem(currentItems.length - 1);
+    } catch (e) { /* manifest not present yet */ }
+  }
+
+  function renderHistory() {
+    if (currentItems.length === 0) {
+      historyList.innerHTML = '<div class="empty">En attente…</div>';
+      return;
+    }
+    historyList.innerHTML = currentItems.map((it, i) => {
+      const isSource = it.is_source;
+      const cls = `item ${i === activeIndex ? 'active' : ''} ${isSource ? 'source' : ''}`;
+      const badge = isSource ? '<span class="badge">Source</span>' : '';
+      return `
+      <div class="${cls}" data-index="${i}">
+        <div class="ts">${badge}${it.timestamp}</div>
+        <div class="prompt">${escapeHtml(it.prompt || '(pas de prompt)')}</div>
+      </div>
+    `;}).join('');
+    historyList.querySelectorAll('.item').forEach(el => {
+      el.addEventListener('click', () => selectItem(parseInt(el.dataset.index)));
+    });
+  }
+
+  function selectItem(i) {
+    activeIndex = i;
+    const it = currentItems[i];
+    if (!it) return;
+    img.src = `${it.filename}?t=${Date.now()}`;
+    img.style.display = '';
+    emptyState.style.display = 'none';
+    controlsPanel.style.display = '';
+    filename.textContent = it.filename;
+    timestamp.textContent = it.timestamp;
+    promptText.textContent = it.prompt || '(pas de prompt)';
+    sourceText.textContent = it.source || '';
+    fitImage();
+    renderHistory();
+    document.getElementById('btnOpen').onclick = () => window.open(it.filename, '_blank');
+  }
+
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  setInterval(pollManifest, POLL_INTERVAL_MS);
+  pollManifest();
+</script>
+
+</body>
+</html>
