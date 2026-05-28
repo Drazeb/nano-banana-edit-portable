@@ -118,8 +118,13 @@ Watch le repo GitHub pour recevoir les notifs de release.
 
 ## Contributing
 
-Voir [`CONTRIBUTING.md`](CONTRIBUTING.md). Le projet est maintenu par [Charles Bezard](https://github.com/Drazeb).
+Voir [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
 [MIT](LICENSE) — utilisez, modifiez, distribuez librement, en gardant le copyright.
+
+## Maintainer
+
+Created and maintained by [Charles Bezard](https://github.com/Drazeb).
+Built with [Claude Code](https://claude.ai/code).
